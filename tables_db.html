@@ -1,0 +1,215 @@
+-- ========== EXAMINATION TABLES ==========
+
+-- Exams table
+CREATE TABLE IF NOT EXISTS exams (
+id INT PRIMARY KEY AUTO_INCREMENT,
+exam_name VARCHAR(100) NOT NULL,
+exam_type ENUM('midterm', 'final', 'quiz', 'test') NOT NULL,
+course_id INT NOT NULL,
+total_marks DECIMAL(5,2) NOT NULL,
+passing_marks DECIMAL(5,2) NOT NULL,
+exam_date DATE NOT NULL,
+start_time TIME,
+end_time TIME,
+status ENUM('scheduled', 'ongoing', 'completed', 'cancelled') DEFAULT 'scheduled',
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
+);
+
+-- Exam results
+CREATE TABLE IF NOT EXISTS exam_results (
+id INT PRIMARY KEY AUTO_INCREMENT,
+exam_id INT NOT NULL,
+student_id INT NOT NULL,
+obtained_marks DECIMAL(5,2),
+grade VARCHAR(5),
+remarks TEXT,
+status ENUM('passed', 'failed', 'absent') DEFAULT 'failed',
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+FOREIGN KEY (exam_id) REFERENCES exams(id) ON DELETE CASCADE,
+FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
+UNIQUE KEY unique_exam_student (exam_id, student_id)
+);
+
+-- ========== LIBRARY TABLES ==========
+
+-- Books table
+CREATE TABLE IF NOT EXISTS books (
+id INT PRIMARY KEY AUTO_INCREMENT,
+isbn VARCHAR(20) UNIQUE,
+title VARCHAR(200) NOT NULL,
+author VARCHAR(100),
+publisher VARCHAR(100),
+category VARCHAR(50),
+total_copies INT DEFAULT 1,
+available_copies INT DEFAULT 1,
+published_year YEAR,
+location VARCHAR(100),
+status ENUM('available', 'borrowed', 'lost', 'damaged') DEFAULT 'available',
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Book transactions
+CREATE TABLE IF NOT EXISTS book_transactions (
+id INT PRIMARY KEY AUTO_INCREMENT,
+book_id INT NOT NULL,
+user_id INT NOT NULL,
+issue_date DATE NOT NULL,
+due_date DATE NOT NULL,
+return_date DATE,
+fine_amount DECIMAL(8,2) DEFAULT 0,
+status ENUM('issued', 'returned', 'overdue', 'lost') DEFAULT 'issued',
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE,
+FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- ========== TRANSPORT TABLES ==========
+
+-- Vehicles
+CREATE TABLE IF NOT EXISTS vehicles (
+id INT PRIMARY KEY AUTO_INCREMENT,
+vehicle_number VARCHAR(20) UNIQUE NOT NULL,
+vehicle_type VARCHAR(50),
+capacity INT,
+driver_name VARCHAR(100),
+driver_contact VARCHAR(20),
+status ENUM('active', 'inactive', 'maintenance') DEFAULT 'active',
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Routes
+CREATE TABLE IF NOT EXISTS routes (
+id INT PRIMARY KEY AUTO_INCREMENT,
+route_name VARCHAR(100) NOT NULL,
+vehicle_id INT,
+start_point VARCHAR(100),
+end_point VARCHAR(100),
+stops TEXT,
+departure_time TIME,
+arrival_time TIME,
+fare DECIMAL(6,2),
+status ENUM('active', 'inactive') DEFAULT 'active',
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE SET NULL
+);
+
+-- Transport allocations
+CREATE TABLE IF NOT EXISTS transport_allocations (
+id INT PRIMARY KEY AUTO_INCREMENT,
+user_id INT NOT NULL,
+route_id INT NOT NULL,
+pickup_point VARCHAR(100),
+drop_point VARCHAR(100),
+start_date DATE NOT NULL,
+end_date DATE,
+status ENUM('active', 'inactive', 'suspended') DEFAULT 'active',
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+FOREIGN KEY (route_id) REFERENCES routes(id) ON DELETE CASCADE
+);
+
+-- ========== INVENTORY TABLES ==========
+
+-- Inventory items
+CREATE TABLE IF NOT EXISTS inventory_items (
+id INT PRIMARY KEY AUTO_INCREMENT,
+item_code VARCHAR(50) UNIQUE NOT NULL,
+item_name VARCHAR(200) NOT NULL,
+category VARCHAR(100),
+quantity INT NOT NULL DEFAULT 0,
+unit VARCHAR(20),
+min_quantity INT DEFAULT 10,
+max_quantity INT DEFAULT 100,
+location VARCHAR(100),
+status ENUM('in_stock', 'low_stock', 'out_of_stock', 'disposed') DEFAULT 'in_stock',
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Inventory transactions
+CREATE TABLE IF NOT EXISTS inventory_transactions (
+id INT PRIMARY KEY AUTO_INCREMENT,
+item_id INT NOT NULL,
+transaction_type ENUM('purchase', 'issue', 'return', 'adjustment', 'disposal') NOT NULL,
+quantity INT NOT NULL,
+unit_price DECIMAL(10,2),
+total_amount DECIMAL(10,2),
+reference_no VARCHAR(100),
+issued_to INT,
+issued_by INT,
+notes TEXT,
+transaction_date DATE NOT NULL,
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+FOREIGN KEY (item_id) REFERENCES inventory_items(id) ON DELETE CASCADE,
+FOREIGN KEY (issued_to) REFERENCES users(id) ON DELETE SET NULL,
+FOREIGN KEY (issued_by) REFERENCES users(id) ON DELETE SET NULL
+);
+
+-- ========== HOSTEL TABLES ==========
+
+-- Hostels
+CREATE TABLE IF NOT EXISTS hostels (
+id INT PRIMARY KEY AUTO_INCREMENT,
+hostel_name VARCHAR(100) NOT NULL,
+type ENUM('boys', 'girls', 'mixed') NOT NULL,
+warden_id INT,
+total_rooms INT,
+occupied_rooms INT DEFAULT 0,
+address TEXT,
+contact_number VARCHAR(20),
+monthly_charges DECIMAL(10,2),
+status ENUM('active', 'full', 'closed') DEFAULT 'active',
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+FOREIGN KEY (warden_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+-- Rooms
+CREATE TABLE IF NOT EXISTS hostel_rooms (
+id INT PRIMARY KEY AUTO_INCREMENT,
+hostel_id INT NOT NULL,
+room_number VARCHAR(20) NOT NULL,
+room_type ENUM('single', 'double', 'triple', 'dormitory') DEFAULT 'double',
+capacity INT NOT NULL,
+current_occupancy INT DEFAULT 0,
+amenities TEXT,
+status ENUM('available', 'occupied', 'under_maintenance') DEFAULT 'available',
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+FOREIGN KEY (hostel_id) REFERENCES hostels(id) ON DELETE CASCADE,
+UNIQUE KEY unique_hostel_room (hostel_id, room_number)
+);
+
+-- Hostel allocations
+CREATE TABLE IF NOT EXISTS hostel_allocations (
+id INT PRIMARY KEY AUTO_INCREMENT,
+user_id INT NOT NULL,
+room_id INT NOT NULL,
+checkin_date DATE NOT NULL,
+checkout_date DATE,
+monthly_rent DECIMAL(10,2),
+deposit_amount DECIMAL(10,2),
+status ENUM('active', 'checked_out', 'suspended') DEFAULT 'active',
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+FOREIGN KEY (room_id) REFERENCES hostel_rooms(id) ON DELETE CASCADE
+);
+
+
+
+
+
+-- Add parent_of column to parents table if not exists
+ALTER TABLE parents
+ADD COLUMN IF NOT EXISTS parent_of VARCHAR(255) DEFAULT '';
+
+-- Or create a separate parent_children table for better relationship management
+CREATE TABLE IF NOT EXISTS parent_children (
+id INT PRIMARY KEY AUTO_INCREMENT,
+parent_id INT NOT NULL,
+student_id INT NOT NULL,
+relationship ENUM('father', 'mother', 'guardian') DEFAULT 'guardian',
+is_primary BOOLEAN DEFAULT TRUE,
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+FOREIGN KEY (parent_id) REFERENCES users(id) ON DELETE CASCADE,
+FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
+UNIQUE KEY unique_parent_child (parent_id, student_id)
+);

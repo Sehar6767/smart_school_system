@@ -1,0 +1,12 @@
+////////////announcement.php 
+ye jo file h ye sbky liey hi h role k hisaab sy redirect ho jaye gy usi annoucement mn hi ye agr admin h to admin ki announcement mn chlye jaye gy esy hi teacher parent k b
+
+
+
+
+
+
+
+
+//////////////////admin_announcement.php 
+ye jo file h ye create kry gi annoucement isi trha jo baqi hn teacher_announcement.php ye create hi kry gy  
